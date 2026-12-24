@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NeonChat · 记忆笔记本</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NeonChat" />
+  <meta name="theme-color" content="#0e1017" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-dot">✦</span>
+          <span>NeonChat</span>
+        </div>
+        <button id="btnNewSession" class="btn btn-primary btn-sm">+ 新对话</button>
+      </div>
+
+      <div class="section-label">
+        <span>笔记本空间（独立记忆）</span>
+        <button id="btnAddNotebook" class="btn btn-sm" style="padding:2px 8px;">+ 新建</button>
+      </div>
+      <div id="notebookList" class="nb-list"></div>
+
+      <div class="section-label">
+        <span>当前笔记本对话</span>
+      </div>
+      <div id="sessionList" class="session-list"></div>
+
+      <div class="sidebar-foot">
+        <button id="btnOpenMemory" class="btn" style="flex:1;">🧠 记忆与灵魂</button>
+        <button id="btnOpenSettings" class="btn">⚙️</button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btnToggleSidebar" class="icon-btn" title="菜单">☰</button>
+        </div>
+        <div class="topbar-center">
+          <button id="btnHeaderNotebook" class="nb-pill" title="编辑当前笔记本记忆">
+            <span id="headerNbName">专属搭子·旧档记忆</span>
+          </button>
+          <div id="headerModelName" class="model-sub">未配置 API</div>
+        </div>
+        <div class="topbar-right">
+          <button id="btnDigestNow" class="icon-btn" title="凝练本次对话到跨会话记忆">📝</button>
+          <button id="btnTheme" class="icon-btn" title="切换明暗主题">🌓</button>
+        </div>
+      </header>
+
+      <div id="chatScroll" class="chat-scroll"></div>
+      <button id="btnScrollBottom" class="scroll-bottom-btn" title="回到底部">↓</button>
+
+      <div class="composer-wrap">
+        <div class="composer-box">
+          <textarea id="chatInput" rows="1" placeholder="说点什么吧..."></textarea>
+          <button id="btnSend" class="send-btn" title="发送">↑</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Notebook Memory & Soul Modal -->
+  <div id="memoryModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span>🧠 笔记本记忆与灵魂</span>
+        <button class="icon-btn" onclick="window.closeModal('memoryModal')">✕</button>
+      </div>
+      <div class="modal-tabs" id="memoryTabs">
+        <button class="modal-tab active" data-tab="soul">✨ 灵魂与风格</button>
+        <button class="modal-tab" data-tab="core">📖 核心记忆</button>
+        <button class="modal-tab" data-tab="digests">🔗 跨会话记忆</button>
+        <button class="modal-tab" data-tab="archive">🗂️ 全量旧档库</button>
+      </div>
+      <div class="modal-body">
+        <!-- Tab 1: Soul -->
+        <div class="tab-pane" data-pane="soul">
+          <div class="field">
+            <label>笔记本名称</label>
+            <input id="nbNameInput" type="text" placeholder="例如：考研旧档·专属搭子" />
+          </div>
+          <div class="field">
+            <label>
+              <span>灵魂设定（语气说明书 + 黄金 Few-Shot 示例）</span>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                导入 .txt/.md
+                <input id="fileImportSoul" type="file" accept=".txt,.md" hidden />
+              </label>
+            </label>
+            <textarea id="nbSoulInput" style="min-height:200px;" placeholder="在这里贴入 Agy 提取好的对话风格说明书和 15-20 组黄金一问一答示例..."></textarea>
+          </div>
+          <div class="row-actions" style="justify-content:space-between;">
+            <span class="hint-text">切换笔记本时会自动隔离灵魂与所有记忆。</span>
+            <button id="btnDeleteNotebook" class="btn btn-sm btn-danger">删除此笔记本</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Core MEMORY.md -->
+        <div class="tab-pane" data-pane="core" style="display:none;">
+          <div class="field">
+            <label>
+              <span>常驻核心记忆（MEMORY.md）</span>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                导入 MEMORY.md
+                <input id="fileImportMemory" type="file" accept=".txt,.md" hidden />
+              </label>
+            </label>
+            <textarea id="nbCoreMemoryInput" style="min-height:240px;" placeholder="贴入蒸馏好的核心长期记忆（她的习惯、重要经历、专属梗、安抚方式等），每次对话都会常驻在系统提示词中..."></textarea>
+          </div>
+          <div class="hint-text">提示：固定放在系统提示词前半段，可充分命中 MaaS / DeepSeek 前缀缓存（Prefix Cache），响应更快。</div>
+        </div>
+
+        <!-- Tab 3: Cross-Session Digests -->
+        <div class="tab-pane" data-pane="digests" style="display:none;">
+          <div class="switch-row">
+            <span>开启笔记本内跨会话记忆</span>
+            <input id="chkCrossSession" type="checkbox" checked />
+          </div>
+          <div class="switch-row">
+            <span>切走或新开对话时自动凝练摘要</span>
+            <input id="chkAutoDigest" type="checkbox" checked />
+          </div>
+          <div class="row-actions">
+            <button id="btnManualAddDigest" class="btn btn-sm">+ 手动记一条</button>
+            <button id="btnDigestCurrentModal" class="btn btn-sm btn-primary">📝 立即凝练当前对话</button>
+          </div>
+          <div id="digestList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- Tab 4: Full Archive RAG -->
+        <div class="tab-pane" data-pane="archive" style="display:none;">
+          <div class="switch-row">
+            <span>聊天时自动检索并唤醒旧档原话</span>
+            <input id="chkArchiveRag" type="checkbox" checked />
+          </div>
+          <div class="hint-text" id="archiveStats">当前已索引 0 段历史对话片段（本地 IndexedDB 存储，支持数十 MB 无压力）。</div>
+          <div class="row-actions">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              📂 导入清洗后的旧档 (.txt/.md)
+              <input id="fileImportArchive" type="file" accept=".txt,.md,.json" hidden />
+            </label>
+            <button id="btnClearArchive" class="btn btn-sm btn-danger">清空旧档库</button>
+          </div>
+          <div class="field">
+            <label>检索测试（输入关键词验证能不能捞出旧话）</label>
+            <div style="display:flex;gap:6px;">
+              <input id="archiveTestInput" type="text" placeholder="输入记忆里的事件或关键词..." />
+              <button id="btnTestArchive" class="btn btn-sm">测试</button>
+            </div>
+          </div>
+          <div id="archiveTestResults" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="window.closeModal('memoryModal')">取消</button>
+        <button id="btnSaveMemory" class="btn btn-primary">保存笔记本记忆</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⚙️ 接口与整包迁移</span>
+        <button class="icon-btn" onclick="window.closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>快捷预设</label>
+          <div class="row-actions">
+            <button class="btn btn-sm" onclick="window.applyApiPreset('whu')">高校 MaaS</button>
+            <button class="btn btn-sm" onclick="window.applyApiPreset('deepseek')">DeepSeek 官方</button>
+            <button class="btn btn-sm" onclick="window.applyApiPreset('custom')">自定义反代</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>API Base URL（含 /v1）</label>
+          <input id="setBaseUrl" type="url" placeholder="https://maas.whu.edu.cn/v1" />
+        </div>
+
+        <div class="field">
+          <label>API Key</label>
+          <input id="setApiKey" type="password" placeholder="sk-..." />
+        </div>
+
+        <div class="field">
+          <label>
+            <span>模型名称</span>
+            <div style="display:flex;gap:6px;">
+              <button id="btnTestConnection" class="btn btn-sm">🧪 测试连接</button>
+              <button id="btnFetchModels" class="btn btn-sm">🔄 拉取模型</button>
+            </div>
+          </label>
+          <input id="setModel" type="text" list="modelSuggestions" placeholder="deepseek-flash" />
+          <datalist id="modelSuggestions"></datalist>
+          <div id="connTestResult" class="conn-status" style="display:none;"></div>
+        </div>
+
+        <div class="field">
+          <label>CORS 代理前缀（可选：若浏览器直连 MaaS 报跨域错误时填写）</label>
+          <input id="setProxyUrl" type="url" placeholder="留空表示直连；或填 https://你的worker.workers.dev/?url=" />
+          <span class="hint-text">若直连成功则留空即可；若报 Failed to fetch / CORS，可部署包内自带的 cloudflare-worker-proxy.js。</span>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label>Temperature（0.7~1.0 更自然）</label>
+            <input id="setTemp" type="number" step="0.1" min="0" max="1.5" value="0.85" />
+          </div>
+          <div class="field">
+            <label>上下文携带消息数（8~60）</label>
+            <input id="setHistoryLimit" type="number" step="2" min="8" max="60" value="24" />
+          </div>
+        </div>
+
+        <hr class="md-hr" />
+
+        <div class="field">
+          <label>📦 一键整包迁移（在安卓/电脑配好后直接发给 iPhone 导入！）</label>
+          <div class="switch-row">
+            <span>导出时包含 API Key（仅限私密传输）</span>
+            <input id="chkExportIncludeKey" type="checkbox" checked />
+          </div>
+          <div class="row-actions">
+            <button id="btnExportBackup" class="btn btn-sm">⬇️ 导出整包配置与记忆 (.json)</button>
+            <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+              ⬆️ 一键导入整包 (.json)
+              <input id="fileImportBackup" type="file" accept=".json" hidden />
+            </label>
+          </div>
+          <span class="hint-text">包含：所有笔记本灵魂、MEMORY.md、跨会话摘要、全量旧档库与聊天记录（可按需选择是否携带 API Key）。在 iPhone 上点一次导入即可开箱即用！</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="window.closeModal('settingsModal')">取消</button>
+        <button id="btnSaveSettings" class="btn btn-primary">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./db.js"></script>
+  <script src="./memory.js"></script>
+  <script src="./markdown.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
